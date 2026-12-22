@@ -1,0 +1,582 @@
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+:root {
+    --rail-width: 36px;
+    --drawer-width: 320px;
+
+    --font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --text: #e8e8f0;              /* text of the drawer, the panel and the tooltip */
+    --muted: #94a3b8;             /* numbers, hints and other text of second rank */
+    --surface: 31, 41, 55;        /* their background, as the three numbers of rgba() */
+    --line: rgba(255, 255, 255, 0.1);   /* the thin lines round and between them */
+}
+
+/* The scene starts to the right of the rail of the drawer */
+.potree_container {
+    position: absolute;
+    left: var(--rail-width);
+    top: 0;
+    right: 0;
+    height: 100%;
+}
+
+/* Everything that scrolls has the same thin scrollbar */
+#drawerContent, #drawer .rows, #cellPanel .genes, #cellPanelClasses {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* The disc in the colour of a cell class (js/classDot.js). The rim keeps a
+   black one, as of the Zero class, visible on the dark background. */
+.class-dot {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+}
+
+/* The drawer: the lists, then the rail at its right edge. Closed, it is moved
+   to the left until only the rail is in the window. Open, it lies over the scene. */
+
+#drawer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1001;
+    display: flex;
+    box-sizing: border-box;
+    width: var(--drawer-width);
+    height: 100%;
+    font: 12px var(--font);
+    color: var(--text);
+    background: rgb(var(--surface));
+    border-right: 1px solid var(--line);
+    transform: translateX(calc(var(--rail-width) - var(--drawer-width)));
+    transition: transform 180ms ease;
+}
+
+#drawer[hidden] { display: none; }
+#drawer.open {
+    transform: none;
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.3);
+}
+
+/* Not reachable with the keyboard while it is out of the window */
+#drawer:not(.open) #drawerContent { visibility: hidden; }
+
+#drawer button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+#drawerRail {
+    flex: 0 0 var(--rail-width);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    padding: 8px 0 0;
+    border-left: 1px solid var(--line);
+}
+
+#drawer #drawerRail button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--muted);
+    border-radius: 6px;
+}
+
+#drawer #drawerRail button:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* The arrow points out of the drawer while it is closed, into it while open */
+#drawerRail .chevron {
+    transform-origin: 14.5px 12px;
+    transition: transform 180ms ease;
+}
+#drawer.open #drawerRail .chevron { transform: rotate(180deg); }
+
+#drawerContent {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+}
+
+#drawer .slider {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 0 4px 2px;
+}
+
+#drawer .slider input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--muted);
+}
+
+#drawer .slider .value {
+    width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+#drawer section {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+#drawer section.folded .body { display: none; }
+
+#drawer h3 { margin: 0; }
+
+#drawer .fold {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+}
+
+#drawer .fold .arrow {
+    display: inline-block;
+    margin-right: 6px;
+    font-size: 10px;
+    color: var(--muted);
+    transition: transform 0.2s ease;
+}
+#drawer section.folded .fold .arrow { transform: rotate(-90deg); }
+
+#drawer .body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 8px 8px;
+}
+
+#drawer .buttons {
+    display: flex;
+    gap: 8px;
+}
+
+#drawer .buttons button {
+    flex: 1;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+}
+
+#drawer .buttons button:hover { background: rgba(255, 255, 255, 0.1); }
+
+#drawer .filter {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 8px;
+    font: inherit;
+    color: inherit;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+}
+
+#drawer .filter::placeholder { color: var(--muted); }
+#drawer .filter:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* A list shows its first 18 rows, of 26px each, and scrolls. Dragging its
+   bottom right corner makes it taller or shorter. */
+#drawer .rows {
+    height: 468px;
+    min-height: 52px;
+    resize: vertical;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+#drawer .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    padding: 5px 6px;
+    text-align: left;
+    border-radius: 6px;
+}
+
+#drawer .row[hidden] { display: none; }
+#drawer .row:hover { background: rgba(255, 255, 255, 0.08); }
+#drawer .row.off { opacity: 0.45; }
+
+#drawer .row .class-dot, #drawer .row .glyph {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+}
+
+#drawer .row .name {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#drawer .row .count {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+#drawer .row .eye {
+    flex: 0 0 auto;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    opacity: 0.7;
+}
+
+/* The panel of the cell under the pointer: a title, then three columns */
+
+#cellPanel {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 1000;
+    display: none;
+    overflow: hidden;
+    font: 12px var(--font);
+    color: var(--text);
+    background: rgba(var(--surface), 0.95);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+#cellPanel.visible { display: block; }
+
+#cellPanelHeader {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-bottom: 1px solid var(--line);
+}
+
+#cellPanelTitle {
+    font-size: 13px;
+    white-space: pre;
+}
+
+#cellPanelTitle .name { font-weight: 600; }
+
+/* A cell that was clicked keeps the panel: a blue rim and a tag say so */
+#cellPanel.pinned {
+    border-color: rgba(96, 165, 250, 0.6);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(96, 165, 250, 0.3);
+}
+
+#cellPanelPin {
+    display: none;
+    padding: 1px 7px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #93c5fd;
+    border: 1px solid rgba(96, 165, 250, 0.5);
+    border-radius: 9px;
+}
+
+#cellPanel.pinned #cellPanelPin { display: block; }
+
+/* The table and the donut have a width of their own. The class list is as wide
+   as the longest name of the cell needs, so the panel has no empty space. */
+#cellPanel .columns {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 8px;
+}
+
+#cellPanel .genes, #cellPanelClasses {
+    box-sizing: border-box;
+    height: 150px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    font-size: 11px;
+}
+
+#cellPanel .genes { width: 140px; }
+#cellPanelClasses {
+    width: max-content;
+    max-width: 230px;
+    /* Room for the scrollbar whether it shows or not, so it never covers a name */
+    scrollbar-gutter: stable;
+}
+#cellPanelDonut svg { display: block; }
+
+#cellPanelGenes {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#cellPanelGenes th {
+    position: sticky;
+    top: 0;
+    padding: 6px 8px;
+    font-size: 10px;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: #1b2430;
+}
+
+#cellPanelGenes td { padding: 4px 8px; }
+
+#cellPanelGenes .count {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+#cellPanelClasses .class-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 3px 6px;
+    border-radius: 3px;
+}
+
+#cellPanelClasses .class-row.highlight { background: rgba(255, 255, 255, 0.1); }
+
+#cellPanelClasses .class-dot {
+    width: 8px;
+    height: 8px;
+}
+
+#cellPanelClasses .name {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* The percentage comes before the name, in a column of its own width, so the
+   two stay next to each other however short the name is */
+#cellPanelClasses .prob {
+    flex-shrink: 0;
+    width: 40px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+#cellPanelDonut path.slice {
+    stroke: rgba(255, 255, 255, 0.2);
+    stroke-width: 1px;
+    transition: opacity 0.15s ease;
+}
+
+#cellPanelDonut path.slice.dimmed { opacity: 0.3; }
+
+#cellPanelDonut path.slice.highlight {
+    stroke: #ffffff;
+    stroke-width: 2px;
+}
+
+/* The bar that goes to a cell, at the top middle of the scene */
+
+#cellSearch {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    z-index: 1003;
+    width: 320px;
+    transform: translateX(-50%);
+    font: 15px var(--font);
+}
+
+#cellSearch[hidden] { display: none; }
+
+#cellSearch input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 16px;
+    font: inherit;
+    color: var(--text);
+    background: rgba(var(--surface), 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    outline: none;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(12px);
+}
+
+#cellSearch input::placeholder { color: rgba(255, 255, 255, 0.35); }
+#cellSearch input:focus { border-color: rgba(255, 255, 255, 0.3); }
+
+/* A number that leads to no cell: the bar shakes, turns red and says why */
+#cellSearch.refused { animation: shake 0.4s ease; }
+#cellSearch.refused input {
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.7);
+}
+
+#cellSearch .message {
+    margin-top: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: #fca5a5;
+    background: rgba(var(--surface), 0.9);
+    border-radius: 6px;
+}
+
+#cellSearch .message:empty { display: none; }
+
+@keyframes shake {
+    0%, 100% { transform: translateX(-50%); }
+    20% { transform: translateX(calc(-50% - 6px)); }
+    40% { transform: translateX(calc(-50% + 6px)); }
+    60% { transform: translateX(calc(-50% - 4px)); }
+    80% { transform: translateX(calc(-50% + 4px)); }
+}
+
+/* The tooltip of the read or the cell under the pointer */
+
+#tooltip {
+    display: none;
+    position: absolute;
+    z-index: 1002;
+    padding: 7px 10px;
+    font: 12px var(--font);
+    white-space: nowrap;
+    color: var(--text);
+    background: rgba(var(--surface), 0.95);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    /* The pointer goes through it to the scene */
+    pointer-events: none;
+}
+
+#tooltip .heading {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#tooltip .icon { display: inline-flex; }
+#tooltip .glyph {
+    width: 14px;
+    height: 14px;
+}
+
+#tooltip .details {
+    margin-top: 3px;
+    line-height: 1.5;
+    white-space: pre;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+/* The loading screen. It covers the page until the scene is ready and then
+   fades out. */
+
+#loadingScreen {
+    position: absolute;
+    inset: 0;
+    z-index: 2000;
+    font: 16px var(--font);
+    color: #337ab7;
+    background: #333;
+    transition: opacity 250ms ease 350ms, visibility 0s linear 600ms;
+}
+
+#loadingScreen.done {
+    visibility: hidden;
+    opacity: 0;
+}
+
+#loadingScreen .middle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+#loadingScreen .ring {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto;
+}
+
+/* Turned so that the ring fills clockwise from the top */
+#loadingScreen .ring svg { transform: rotate(-90deg); }
+
+#loadingScreen .ring circle {
+    fill: none;
+    stroke-width: 10;
+}
+
+#loadingScreen .ring .track { stroke: #BDC3C7; }
+#loadingScreen .ring .done { stroke: #337ab7; }
+
+#loadingScreen .ring .label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #999;
+}
+
+#loadingScreen .ring .sign {
+    align-self: flex-start;
+    margin-top: 30px;
+    font-size: 11px;
+    color: #BDC3C7;
+}
+
+#loadingScreen .status { margin-top: 14px; }
+
+#loadingScreen .wait {
+    margin-top: 28px;
+    font-size: 25px;
+}

@@ -1,0 +1,38 @@
+{
+  "format": 2,
+  "name": "aang",
+  "title": "coppaFISH 3D Cellscape",
+  "built_with": "pciseq-pointcloud-viewer 0.1.0",
+  "counts": {
+    "cells": 37310,
+    "reads": 1818462,
+    "reads_in_cells": 1149151,
+    "genes": 315,
+    "classes": 39
+  },
+  "bounds": {
+    "min": [
+      4.857,
+      0.336,
+      1.315
+    ],
+    "max": [
+      6429.989,
+      8542.066,
+      168.538
+    ]
+  },
+  "files": {
+    "classes": "classes.json",
+    "genes": "genes.json",
+    "cells": "cells.tsv",
+    "cell_reads": "cell_reads.bin",
+    "cell_reads_index": "cell_reads_index.json",
+    "pointcloud": "pointcloud/metadata.json"
+  },
+  "cells_bytes": 22685992,
+  "view": {
+    "sphere_scale": 0.333333,
+    "genes_shown": false
+  }
+}
